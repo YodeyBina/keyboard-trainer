@@ -121,7 +121,8 @@
         group: state.group,
         autoNext: ui.autoNext.checked,
         hideKeys: ui.hideKeys.checked,
-        theme: state.theme
+        theme: state.theme,
+        fit: state.fit
       }));
     } catch {
       /* גלישה פרטית או אחסון חסום: ממשיכים בלי לשמור */
@@ -133,7 +134,7 @@
   const ui = {};
   ['packs', 'groups', 'search', 'progressText', 'progressTrack', 'progressFill', 'resetBtn', 'practiceView', 'sheetView', 'sheetBody',
     'emptyState', 'clearSearchBtn', 'taskGroup', 'taskCount', 'taskName', 'taskDesc', 'taskCombo', 'notice', 'held', 'feedback',
-    'emptyText', 'challenge', 'chTime', 'chScore', 'chBest', 'chMsg', 'chBtn', 'chReview', 'themeBtn', 'lockbar', 'lockText', 'lockBtn',
+    'emptyText', 'challenge', 'chTime', 'chScore', 'chBest', 'chMsg', 'chBtn', 'chReview', 'themeBtn', 'fitBtn', 'fullBtn', 'lockbar', 'lockText', 'lockBtn',
     'prevBtn', 'nextBtn', 'shuffleBtn', 'hideKeys', 'autoNext', 'clearBtn', 'checkBtn', 'board', 'boardScroll', 'queue', 'printBtn']
     .forEach((id) => { ui[id] = $(id); });
 
@@ -157,6 +158,8 @@
     best: stored.best || {},                                    // שיא אתגר לכל חבילה
     challenge: { running: false, score: 0, left: CHALLENGE_SECONDS, tick: 0, ended: false, missed: new Set() },
     locked: false,        // לכידת מקלדת במסך מלא
+    fit: stored.fit === true,       // תצוגה שנכנסת במסך בלי גלילה
+    fitAuto: false,                 // התצוגה הופעלה אוטומטית בכניסה למסך מלא
     theme: ['light', 'dark'].includes(stored.theme) ? stored.theme : '',   // ריק = לפי המחשב
     revealed: false,      // במצב אתגר: המקשים נחשפים אחרי טעות או הצלחה
     physical: new Map(),  // code מקורי -> code מנורמל, מקשים שמוחזקים כרגע
@@ -214,6 +217,7 @@
     ui.practiceView.hidden = empty || !isPracticing();
     ui.sheetView.hidden = empty || state.mode !== 'sheet';
     renderProgress();
+    applyFit(!empty);
     if (empty) return;
     if (isPracticing()) {
       renderChallenge();
@@ -224,6 +228,7 @@
     } else {
       renderSheet();
     }
+    fitBoard();
   }
 
   function renderProgress() {
@@ -257,7 +262,7 @@
     ui.notice.hidden = !s.osBlocked || state.locked || state.mode === 'challenge';
     if (!ui.notice.hidden) {
       const title = el('strong', '', 'את הקיצור הזה תופסים Windows או הדפדפן. ');
-      const body = document.createTextNode(
+      const body = el('span', 'notice-body',
         (s.warning ? s.warning + ' ' : '') + 'תרגלו אותו בלחיצה על המקשים במקלדת שעל המסך.');
       ui.notice.replaceChildren(title, body);
     }
@@ -350,6 +355,43 @@
     else ui.held.replaceChildren(el('span', 'none', 'אין'));
   }
 
+  /* ===== התאמה למסך ומסך מלא ===== */
+
+  /** התצוגה הקומפקטית חלה רק בתרגול ובאתגר, ולא כשאין קיצורים להציג */
+  function applyFit(allowed = true) {
+    const on = state.fit && allowed && isPracticing();
+    document.body.classList.toggle('fit', on);
+    ui.fitBtn.setAttribute('aria-pressed', String(state.fit));
+    if (!on) ui.board.style.removeProperty('--fit-kh');
+  }
+
+  /** מוצא את גובה המקשים הגדול ביותר שעדיין נכנס בחלון, בלי גלילה */
+  function fitBoard() {
+    if (!document.body.classList.contains('fit')) return;
+    const rows = ui.board.children.length || 1;
+    ui.board.style.setProperty('--fit-kh', '56px');
+    const over = document.documentElement.scrollHeight - window.innerHeight;
+    if (over > 0) ui.board.style.setProperty('--fit-kh', Math.max(window.innerHeight < 700 ? 20 : 24, 56 - Math.ceil(over / rows)) + 'px');
+  }
+
+  function setFit(on) {
+    state.fit = on;
+    state.fitAuto = false;
+    save();
+    render();
+  }
+
+  const canFullscreen = Boolean(document.documentElement.requestFullscreen);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      /* הדפדפן סירב (למשל בתוך מסגרת): נשארים במצב הנוכחי */
+    }
+  }
+
   function setFeedback(type, text, codes) {
     ui.feedback.className = 'feedback';
     ui.feedback.replaceChildren(el('span', '', text));
@@ -363,6 +405,7 @@
       void ui.feedback.offsetWidth; // מאפשר להפעיל שוב את אנימציית הטעות
       ui.feedback.classList.add(type);
     }
+    fitBoard();
   }
 
   function flash(codes, cls, ms = cls === 'good' ? AUTO_NEXT_DELAY : 700) {
@@ -569,7 +612,21 @@
   }
 
   function onFullscreenChange() {
-    if (document.fullscreenElement) return;
+    const full = Boolean(document.fullscreenElement);
+    ui.fullBtn.textContent = full ? 'יציאה ממסך מלא' : 'מסך מלא';
+    ui.fullBtn.setAttribute('aria-pressed', String(full));
+
+    /* מסך מלא בא עם תצוגה בלי גלילה, ומחזיר את המצב הקודם ביציאה */
+    if (full && !state.fit) {
+      state.fit = true;
+      state.fitAuto = true;
+      render();
+    } else if (!full && state.fitAuto) {
+      state.fit = false;
+      state.fitAuto = false;
+      render();
+    }
+    if (full) return;
     navigator.keyboard?.unlock?.();
     if (!state.locked) return;
     state.locked = false;
@@ -893,6 +950,9 @@
       stopChallenge();
       render();
     });
+    ui.fitBtn.addEventListener('click', () => setFit(!state.fit));
+    ui.fullBtn.addEventListener('click', toggleFullscreen);
+    window.addEventListener('resize', fitBoard);
     ui.themeBtn.addEventListener('click', () => {
       state.theme = isDark() ? 'light' : 'dark';
       applyTheme();
@@ -944,6 +1004,7 @@
   buildBoard();
   phone.addEventListener('change', () => { buildBoard(); render(); });
   bind();
+  ui.fullBtn.hidden = !canFullscreen;
   applyTheme();
   applyFilter();
 

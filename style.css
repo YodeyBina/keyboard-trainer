@@ -104,9 +104,9 @@ button { cursor: pointer; }
 /* ===== כותרת ===== */
 .top {
   display: grid;
-  grid-template-columns: 1fr auto minmax(180px, 260px);
+  grid-template-columns: 1fr auto auto minmax(180px, 260px);
   align-items: center;
-  gap: 24px;
+  gap: 16px 20px;
   padding-block: 22px 14px;
 }
 
@@ -475,6 +475,60 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ===== התאמה למסך: הכול בלי גלילה ===== */
+.view-btns { display: flex; gap: 6px; }
+.view-btns .btn { padding: 6px 14px; font-size: .9rem; white-space: nowrap; }
+.view-btns .btn[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+
+body.fit .top { grid-template-columns: 1fr auto auto; padding-block: 10px 8px; }
+body.fit .brand h1 { font-size: 1.1rem; }
+body.fit .brand-keys kbd { min-width: 30px; height: 30px; font-size: .9rem; }
+body.fit .toolbar, body.fit .groups, body.fit .queue, body.fit .guides, body.fit footer,
+body.fit .lockbar, body.fit .progress, body.fit .task-head, body.fit .task-desc, body.fit .board-head p { display: none; }
+body.fit .practice { grid-template-columns: minmax(0, 1fr); }
+body.fit .deck { padding: 12px clamp(12px, 2vw, 24px); border-radius: 20px; }
+body.fit .task h2 { font-size: clamp(1.2rem, 4vh, 1.9rem); }
+body.fit .combo-big { margin-block: 8px 2px; min-height: 0; }
+body.fit .combo-big kbd { min-width: 52px; height: clamp(36px, 6.5vh, 56px); padding-inline: 12px; font-size: 1.15rem; box-shadow: 0 5px 0 var(--cap-side); }
+body.fit .combo-big kbd.is-mod { box-shadow: 0 5px 0 var(--cap-mod-side); }
+body.fit .notice { margin-top: 6px; padding: 5px 12px; font-size: .8rem; }
+body.fit .live { margin-top: 8px; gap: 6px; }
+body.fit .held { min-height: 28px; }
+body.fit .feedback { min-height: 36px; padding: 4px 12px; }
+body.fit .actions { margin-block: 8px 10px; }
+body.fit .board-wrap { padding-top: 8px; }
+body.fit .board-head { margin-bottom: 6px; justify-content: flex-end; }
+body.fit .board-scroll { padding-bottom: 4px; }
+body.fit .key { height: var(--fit-kh, 40px); font-size: clamp(.7rem, 1.6vh, .95rem); }
+body.fit .challenge { margin-bottom: 6px; padding-bottom: 6px; }
+
+/* מסכים נמוכים: מוותרים על שורת "לחוצים עכשיו" ודוחסים עוד */
+@media (max-height: 700px) {
+  body.fit .held { display: none; }
+  body.fit .feedback { min-height: 30px; font-size: .9rem; }
+  body.fit .actions { margin-block: 6px 8px; }
+  body.fit .switch { display: none; }
+  body.fit .deck { padding-block: 8px; }
+  body.fit .key { min-height: 20px; }
+}
+
+@media (max-width: 760px) {
+  .view-btns .btn { flex: 1; }
+  .view-btns { width: 100%; }
+
+  /* בטלפון הכותרת הקומפקטית היא שורה אחת: מצבים וכפתורי תצוגה */
+  body.fit .top { grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding-block: 8px 6px; }
+  body.fit .brand { display: none; }
+  body.fit .modes { padding: 3px; border-radius: 12px; }
+  body.fit .modes { flex-wrap: nowrap; gap: 2px; }
+  body.fit .modes button { padding: 6px 7px; font-size: .84rem; }
+  body.fit .notice-body, body.fit .switch, body.fit #shuffleBtn { display: none; }
+  body.fit .board { gap: 5px; }
+  body.fit .board-row { gap: 3px; }
+  body.fit .view-btns { width: auto; }
+  body.fit .view-btns .btn { padding: 6px 8px; font-size: .82rem; }
 }
 
 /* ===== הדפסת דף השליפים ===== */
