@@ -34,6 +34,16 @@ const write = (file, content) => {
 
 const forGuide = (g) => SHORTCUTS.filter((s) => s.group === g.group);
 
+/* ===== גרסת קבצים: ?v=hash בכתובות ה-CSS וה-JS ===== */
+
+const ASSETS = ['fonts.css', 'style.css', 'shortcuts.js', 'app.js'];
+const VERSION = hash(ASSETS.map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n')).slice(0, 8);
+const v = (file) => `${file}?v=${VERSION}`;
+
+/** מחליף כתובות של קבצי CSS/JS ב-HTML לכתובות עם גרסה */
+const versioned = (html) => ASSETS.reduce((out, f) => out.replace(
+  new RegExp(`((?:href|src)=")(${f.replace('.', '\\.')})(?:\\?v=[0-9a-f]+)?(")`, 'g'), `$1${f}?v=${VERSION}$3`), html);
+
 /* ===== חלקים משותפים ===== */
 
 /** מחיל את ערכת הנושא שנבחרה, לפני הציור, כדי למנוע הבהוב */
@@ -98,8 +108,8 @@ function guidePage(g, others) {
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
   ${THEME_SCRIPT}
-  <link rel="stylesheet" href="fonts.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="${v('fonts.css')}">
+  <link rel="stylesheet" href="${v('style.css')}">
   <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body>
@@ -164,7 +174,7 @@ function injectHome() {
   const html = fs.readFileSync(file, 'utf8');
   const re = /<!-- guides:start -->[\s\S]*?<!-- guides:end -->/;
   if (!re.test(html)) throw new Error('חסרים הסימונים guides:start / guides:end ב-index.html');
-  const next = html.replace(re, () => `<!-- guides:start -->\n${homeGuides()}\n<!-- guides:end -->`);
+  const next = versioned(html.replace(re, () => `<!-- guides:start -->\n${homeGuides()}\n<!-- guides:end -->`));
   if (next !== html) fs.writeFileSync(file, next);
   return next;
 }
