@@ -244,6 +244,25 @@ kbd {
 .switch { display: inline-flex; align-items: center; gap: 7px; font-size: .92rem; cursor: pointer; }
 .switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--amber); }
 
+/* ===== אתגר ולכידת מקלדת ===== */
+.challenge { display: grid; justify-items: center; gap: 10px; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1.5px solid rgba(255, 255, 255, .14); text-align: center; }
+.stats { display: flex; gap: clamp(18px, 6vw, 48px); color: var(--deck-muted); }
+.stats strong { display: block; color: var(--amber); font-size: 2.4rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.is-challenge { grid-template-columns: minmax(0, 1fr); }
+/* בזמן ריצה הכול מתכווץ, כדי שהמקלדת תישאר על המסך */
+.is-challenge:not(.is-idle) .challenge { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 8px; }
+.is-challenge:not(.is-idle) .stats strong { font-size: 1.6rem; }
+.is-challenge:not(.is-idle) #chMsg, .is-challenge .task-head { display: none; }
+.is-challenge .combo-big { margin-block: 12px 4px; }
+.is-challenge .actions { margin-block: 10px; }
+.is-challenge .queue, .is-challenge #prevBtn, .is-challenge #shuffleBtn, .is-challenge .switch, .is-challenge .actions-gap { display: none; }
+.is-idle .task, .is-idle .live, .is-idle .actions, .is-idle .board-wrap { display: none; }
+.actions { justify-content: flex-start; }
+.is-challenge .actions { justify-content: center; }
+
+.lockbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 14px; border-radius: 14px; background: var(--deck-soft); font-size: .9rem; }
+.lockbar span { flex: 1 1 260px; }
+
 /* ===== מקלדת על המסך ===== */
 .board-wrap { border-top: 1.5px solid rgba(255, 255, 255, .14); padding-top: 14px; }
 .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--deck-muted); font-size: .9rem; }

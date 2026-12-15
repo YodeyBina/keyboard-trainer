@@ -11,6 +11,8 @@
 
   const STORAGE_KEY = 'kbd-trainer:v1';
   const AUTO_NEXT_DELAY = 1400;
+  const CHALLENGE_SECONDS = 60;
+  const CHALLENGE_NEXT_DELAY = 600;
   const MOD_ORDER = ['MetaLeft', 'ControlLeft', 'ShiftLeft', 'AltLeft'];
   const MODIFIERS = new Set(MOD_ORDER);
 
@@ -77,6 +79,8 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         done: [...state.done],
+        misses: [...state.misses],
+        best: state.best,
         pack: state.pack,
         autoNext: ui.autoNext.checked,
         hideKeys: ui.hideKeys.checked
@@ -91,6 +95,7 @@
   const ui = {};
   ['packs', 'search', 'progressText', 'progressTrack', 'progressFill', 'resetBtn', 'practiceView', 'sheetView', 'sheetBody',
     'emptyState', 'clearSearchBtn', 'taskGroup', 'taskCount', 'taskName', 'taskDesc', 'taskCombo', 'notice', 'held', 'feedback',
+    'emptyText', 'challenge', 'chTime', 'chScore', 'chBest', 'chMsg', 'chBtn', 'lockbar', 'lockText', 'lockBtn',
     'prevBtn', 'nextBtn', 'shuffleBtn', 'hideKeys', 'autoNext', 'clearBtn', 'checkBtn', 'board', 'boardScroll', 'queue', 'printBtn']
     .forEach((id) => { ui[id] = $(id); });
 
@@ -107,6 +112,11 @@
     order: SHORTCUTS.map((s) => s.id),
     done: new Set((Array.isArray(stored.done) ? stored.done : []).filter((id) => knownIds.has(id))),
     solved: false,
+    missed: false,        // טעות בניסיון הנוכחי
+    misses: new Set((Array.isArray(stored.misses) ? stored.misses : []).filter((id) => knownIds.has(id))),
+    best: stored.best || {},                                    // שיא אתגר לכל חבילה
+    challenge: { running: false, score: 0, left: CHALLENGE_SECONDS, tick: 0, ended: false },
+    locked: false,        // לכידת מקלדת במסך מלא
     revealed: false,      // במצב אתגר: המקשים נחשפים אחרי טעות או הצלחה
     physical: new Map(),  // code מקורי -> code מנורמל, מקשים שמוחזקים כרגע
     sticky: new Set(),    // מקשים שנבחרו במקלדת שעל המסך
@@ -128,7 +138,12 @@
     return [s.name, s.description, s.group, combo].join(' ').toLowerCase().includes(q);
   }
 
-  const inPack = (s) => state.pack === 'all' || s.category === state.pack;
+  const inPack = (s) => {
+    if (state.pack === 'all') return true;
+    return state.pack === 'review' ? state.misses.has(s.id) : s.category === state.pack;
+  };
+
+  const isPracticing = () => state.mode !== 'sheet';
 
   function applyFilter() {
     const byId = new Map(SHORTCUTS.map((s) => [s.id, s]));
@@ -147,11 +162,18 @@
   function render() {
     const empty = state.list.length === 0;
     ui.emptyState.hidden = !empty;
-    ui.practiceView.hidden = empty || state.mode !== 'practice';
+    const noReview = state.pack === 'review' && !state.query.trim();
+    ui.emptyText.textContent = noReview
+      ? 'אין כרגע מה לחזור עליו. קיצורים שתטעו בהם יופיעו כאן.'
+      : 'לא נמצאו קיצורים שמתאימים לחיפוש.';
+    ui.clearSearchBtn.hidden = !state.query;
+    ui.practiceView.hidden = empty || !isPracticing();
     ui.sheetView.hidden = empty || state.mode !== 'sheet';
     renderProgress();
     if (empty) return;
-    if (state.mode === 'practice') {
+    if (isPracticing()) {
+      renderChallenge();
+      renderLock();
       renderTask();
       renderQueue();
       renderKeys();
@@ -161,6 +183,12 @@
   }
 
   function renderProgress() {
+    ui.progressTrack.hidden = state.pack === 'review';
+    if (state.pack === 'review') {
+      const n = state.misses.size;
+      ui.progressText.textContent = n === 1 ? 'קיצור אחד לחזרה' : `${n} קיצורים לחזרה`;
+      return;
+    }
     const pool = SHORTCUTS.filter(inPack);
     const count = pool.filter((s) => state.done.has(s.id)).length;
     ui.progressText.textContent = `${count} מתוך ${pool.length} תורגלו`;
@@ -177,7 +205,7 @@
     ui.taskName.textContent = s.name;
     ui.taskDesc.textContent = s.description;
 
-    const hidden = ui.hideKeys.checked && !state.revealed;
+    const hidden = keysHidden() && !state.revealed;
     if (hidden) {
       ui.taskCombo.replaceChildren(...s.codes.map(() => el('kbd', 'secret', '?')));
       ui.taskCombo.setAttribute('aria-label', 'המקשים מוסתרים');
@@ -186,8 +214,8 @@
       ui.taskCombo.removeAttribute('aria-label');
     }
 
-    ui.notice.hidden = !s.osBlocked;
-    if (s.osBlocked) {
+    ui.notice.hidden = !s.osBlocked || state.locked || state.mode === 'challenge';
+    if (!ui.notice.hidden) {
       const title = el('strong', '', 'את הקיצור הזה תופסים Windows או הדפדפן. ');
       const body = document.createTextNode(
         (s.warning ? s.warning + ' ' : '') + 'תרגלו אותו בלחיצה על המקשים במקלדת שעל המסך.');
@@ -266,7 +294,7 @@
   function renderKeys() {
     const s = current();
     const held = new Set([...state.physical.values(), ...state.sticky]);
-    const showHint = s && !(ui.hideKeys.checked && !state.revealed);
+    const showHint = s && !(keysHidden() && !state.revealed);
 
     ui.board.querySelectorAll('.key').forEach((key) => {
       const code = normalize(key.dataset.code);
@@ -314,6 +342,7 @@
     clearTimeout(state.timer);
     clearTimeout(state.flashTimer);
     state.solved = false;
+    state.missed = false;
     state.revealed = false;
     state.sticky.clear();
     state.chord = null;
@@ -328,6 +357,10 @@
   }
 
   function step(delta) {
+    if (state.mode === 'challenge') {
+      nextQuestion();
+      return;
+    }
     const i = state.list.findIndex((s) => s.id === state.currentId);
     const n = state.list.length;
     if (n) goTo(state.list[(i + delta + n) % n].id);
@@ -335,7 +368,7 @@
 
   function evaluate(codes) {
     const s = current();
-    if (!s || state.solved) return;
+    if (!s || state.solved || (state.mode === 'challenge' && !state.challenge.running)) return;
     const pressed = sortCodes(codes);
     state.sticky.clear();
 
@@ -344,6 +377,18 @@
       state.revealed = true;
       const isNew = !state.done.has(s.id);
       state.done.add(s.id);
+      if (!state.missed) state.misses.delete(s.id);
+      if (state.mode === 'challenge') {
+        state.challenge.score += 1;
+        save();
+        setFeedback('ok', 'נכון!', s.codes);
+        flash(s.codes, 'good');
+        renderChallenge();
+        renderTask();
+        renderProgress();
+        state.timer = setTimeout(nextQuestion, CHALLENGE_NEXT_DELAY);
+        return;
+      }
       save();
       /* עוצרים לחגוג רק ברגע שבו הרשימה הושלמה */
       const allDone = isNew && state.list.every((x) => state.done.has(x.id));
@@ -357,6 +402,9 @@
     }
 
     state.revealed = true;
+    state.missed = true;
+    state.misses.add(s.id);
+    save();
     const missing = s.codes.filter((c) => !pressed.includes(c));
     const extra = pressed.filter((c) => !s.codes.includes(c));
     let text = 'לא בדיוק. לחצתם:';
@@ -365,6 +413,103 @@
     setFeedback('bad', text, pressed);
     renderTask();
     flash(pressed, 'wrong');
+  }
+
+  /* ===== אתגר על זמן ===== */
+
+  const keysHidden = () => state.mode === 'challenge' || ui.hideKeys.checked;
+
+  /** בלי לכידה לא שואלים על קיצורים חסומים: לחיצה מתוך לחץ זמן עלולה לסגור את הלשונית */
+  const challengePool = () => state.list.filter((s) => !s.osBlocked || (state.locked && s.id !== 'win-lock'));
+
+  function renderChallenge() {
+    const on = state.mode === 'challenge';
+    const ch = state.challenge;
+    ui.challenge.hidden = !on;
+    ui.practiceView.classList.toggle('is-challenge', on);
+    ui.practiceView.classList.toggle('is-idle', on && !ch.running);
+    if (!on) return;
+
+    ui.chTime.textContent = ch.left;
+    ui.chScore.textContent = ch.score;
+    ui.chBest.textContent = state.best[state.pack] || 0;
+    ui.chBtn.textContent = ch.running ? 'עצירה' : (ch.ended ? 'עוד סיבוב' : 'התחלה');
+    ui.chBtn.disabled = challengePool().length < 2;
+    if (ui.chBtn.disabled) ui.chMsg.textContent = 'בחבילה הזו אין מספיק קיצורים לאתגר. בחרו חבילה אחרת.';
+    else if (ch.running) ui.chMsg.textContent = '';
+    else if (ch.ended) ui.chMsg.textContent = `הזמן נגמר. עניתם נכון על ${ch.score}.`;
+    else ui.chMsg.textContent = `${CHALLENGE_SECONDS} שניות, המקשים מוסתרים. כמה קיצורים תספיקו?`;
+  }
+
+  function nextQuestion() {
+    if (!state.challenge.running) return;
+    const pool = challengePool().filter((s) => s.id !== state.currentId);
+    if (pool.length) goTo(pool[Math.floor(Math.random() * pool.length)].id);
+  }
+
+  function startChallenge() {
+    stopChallenge();
+    Object.assign(state.challenge, { running: true, score: 0, left: CHALLENGE_SECONDS });
+    const endAt = Date.now() + CHALLENGE_SECONDS * 1000;
+    state.challenge.tick = setInterval(() => {
+      state.challenge.left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      ui.chTime.textContent = state.challenge.left;
+      if (!state.challenge.left) finishChallenge();
+    }, 200);
+    nextQuestion();
+  }
+
+  function finishChallenge() {
+    const { score } = state.challenge;
+    stopChallenge();
+    state.challenge.ended = true;
+    state.challenge.score = score;
+    state.best[state.pack] = Math.max(score, state.best[state.pack] || 0);
+    save();
+    render();
+  }
+
+  function stopChallenge() {
+    clearInterval(state.challenge.tick);
+    clearTimeout(state.timer);
+    Object.assign(state.challenge, { running: false, ended: false, score: 0, left: CHALLENGE_SECONDS });
+  }
+
+  /* ===== לכידת מקלדת (Keyboard Lock API, ב-Chrome ו-Edge למחשב) ===== */
+
+  const canLock = Boolean(navigator.keyboard?.lock && document.documentElement.requestFullscreen);
+
+  function renderLock() {
+    ui.lockbar.hidden = !canLock || state.challenge.running;
+    ui.lockText.textContent = state.locked
+      ? 'הלכידה פעילה: אפשר ללחוץ גם על Ctrl+W ו-Ctrl+T. נעילת המחשב (Win+L) עדיין תפעל. ליציאה מחזיקים Esc.'
+      : 'רוצים לתרגל את הקיצורים החסומים במקלדת האמיתית? מסך מלא מאפשר לדף לתפוס את רובם.';
+    ui.lockBtn.textContent = state.locked ? 'יציאה מהלכידה' : 'מסך מלא עם לכידה';
+  }
+
+  async function toggleLock() {
+    if (state.locked) {
+      document.exitFullscreen();
+      return;
+    }
+    try {
+      await document.documentElement.requestFullscreen();
+      await navigator.keyboard.lock();
+      state.locked = true;
+      render();
+    } catch {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      ui.lockText.textContent = 'הדפדפן לא אישר את הלכידה. אפשר להמשיך לתרגל במקלדת שעל המסך.';
+    }
+  }
+
+  function onFullscreenChange() {
+    if (document.fullscreenElement) return;
+    navigator.keyboard?.unlock?.();
+    if (!state.locked) return;
+    state.locked = false;
+    state.physical.clear();
+    render();
   }
 
   /* ===== מקלדת פיזית ===== */
@@ -384,10 +529,14 @@
   }
 
   function onKeyDown(e) {
-    if (state.mode !== 'practice' || ui.practiceView.hidden || isTyping(e.target) || !e.code) return;
+    if (!isPracticing() || ui.practiceView.hidden || isTyping(e.target) || !e.code) return;
+    if (state.mode === 'challenge' && !state.challenge.running) return;
 
     const s = current();
     if (!s) return;
+
+    /* בזמן לכידה שום קיצור לא עובר לדפדפן */
+    if (state.locked) e.preventDefault();
 
     const code = normalize(e.code);
     const isMod = MODIFIERS.has(code);
@@ -414,14 +563,14 @@
     const isTarget = sameCombo(combo, s.codes);
 
     /* Enter אחרי הצלחה: לקיצור הבא */
-    if (state.solved && code === 'Enter' && !mods.length) {
+    if (state.solved && state.mode === 'practice' && code === 'Enter' && !mods.length) {
       e.preventDefault();
       step(1);
       return;
     }
 
     /* Escape לבדו מנקה את הבחירה */
-    if (code === 'Escape' && !mods.length && !isTarget) {
+    if (code === 'Escape' && !mods.length && !isTarget && state.mode === 'practice') {
       resetAttempt();
       render();
       return;
@@ -446,12 +595,12 @@
     const code = normalize(e.code);
 
     /* ב-Windows אירוע PrintScreen מגיע רק בשחרור */
-    if (code === 'PrintScreen' && !isTyping(e.target) && state.mode === 'practice') {
+    if (code === 'PrintScreen' && !isTyping(e.target) && isPracticing()) {
       evaluate([...[...state.physical.values()].filter((c) => MODIFIERS.has(c)), code]);
     }
 
     /* צירוף של מודיפיקטורים בלבד (כמו Alt+Shift) נבדק בשחרור */
-    if (MODIFIERS.has(code) && state.chord && !state.chord.used && state.mode === 'practice' && !isTyping(e.target)) {
+    if (MODIFIERS.has(code) && state.chord && !state.chord.used && isPracticing() && !isTyping(e.target)) {
       const s = current();
       const { codes } = state.chord;
       state.chord = null;
@@ -461,7 +610,7 @@
     if (MODIFIERS.has(code)) e.preventDefault(); // מונע מ-Alt לפתוח את תפריט הדפדפן
     state.physical.delete(e.code);
     state.physical.delete(code);
-    if (state.mode === 'practice') renderKeys();
+    if (isPracticing()) renderKeys();
   }
 
   /** כשהחלון מאבד מיקוד (Alt+Tab, מקש Win) אירועי השחרור לא מגיעים */
@@ -469,7 +618,7 @@
     const grabbed = state.physical.size > 0;
     state.physical.clear();
     state.chord = null;
-    if (state.mode !== 'practice') return;
+    if (!isPracticing()) return;
     renderKeys();
     if (grabbed && !state.solved && current()?.osBlocked) {
       setFeedback('', 'המערכת תפסה את הצירוף. תרגלו אותו במקלדת שעל המסך.');
@@ -524,6 +673,7 @@
   /* ===== אירועים ===== */
 
   function setMode(mode) {
+    stopChallenge();
     state.mode = mode;
     state.physical.clear();
     document.querySelectorAll('.modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
@@ -564,7 +714,10 @@
       return;
     }
     disarmReset();
+    stopChallenge();
     state.done.clear();
+    state.misses.clear();
+    state.best = {};
     save();
     resetAttempt();
     render();
@@ -584,13 +737,16 @@
     ui.packs.addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (!btn) return;
+      stopChallenge();
       state.pack = btn.dataset.pack;
+      state.currentId = null;
       ui.packs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
       save();
       applyFilter();
     });
 
     ui.search.addEventListener('input', () => {
+      stopChallenge();
       state.query = ui.search.value;
       applyFilter();
     });
@@ -620,6 +776,16 @@
     ui.hideKeys.addEventListener('change', () => { state.revealed = state.solved; save(); render(); });
     ui.autoNext.addEventListener('change', () => { clearTimeout(state.timer); save(); });
     ui.resetBtn.addEventListener('click', onReset);
+    ui.chBtn.addEventListener('click', () => {
+      if (!state.challenge.running) {
+        startChallenge();
+        return;
+      }
+      stopChallenge();
+      render();
+    });
+    ui.lockBtn.addEventListener('click', toggleLock);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
     ui.printBtn.addEventListener('click', () => window.print());
 
     ui.board.addEventListener('click', onBoardClick);
