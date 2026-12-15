@@ -34,7 +34,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0f1230;
     --surface: #191d45;
     --ink: #eef0ff;
@@ -50,6 +50,25 @@
     --ok-text: #5ee6ac;
   }
 }
+
+/* בחירה ידנית (זהה לבלוק שמעל) */
+:root[data-theme="dark"] {
+  --bg: #0f1230;
+  --surface: #191d45;
+  --ink: #eef0ff;
+  --muted: #a6acd8;
+  --line: #2e346a;
+  --brand: #8b96ff;
+  --brand-ink: #11143a;
+  --deck: #1d2359;
+  --cap: #e6e9f8;
+  --cap-side: #7981ad;
+  --cap-mod: #c3c9ee;
+  --cap-mod-side: #666fa3;
+  --ok-text: #5ee6ac;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 /* ===== בסיס ===== */
 *, *::before, *::after { box-sizing: border-box; }
@@ -77,7 +96,7 @@ button { cursor: pointer; }
   white-space: nowrap;
 }
 
-.top, .toolbar, main, footer {
+.top, .toolbar, .groups, main, footer {
   width: min(1240px, 100% - 32px);
   margin-inline: auto;
 }
@@ -132,6 +151,14 @@ button { cursor: pointer; }
   background: var(--surface);
 }
 
+.groups { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.groups button { border: 0; border-radius: 99px; padding: 4px 14px; background: var(--surface); font-size: .9rem; font-weight: 500; }
+.groups button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+
+.steps { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.steps.combo-big { justify-content: center; gap: 16px; }
+.then { direction: rtl; font-size: .85rem; font-weight: 500; opacity: .7; }
+
 /* ===== מקשים ===== */
 kbd {
   display: inline-flex;
@@ -170,7 +197,8 @@ kbd {
 .task h2 { font-size: clamp(1.7rem, 4.2vw, 2.8rem); font-weight: 800; line-height: 1.2; margin-top: 8px; text-wrap: balance; }
 .task-desc { color: var(--deck-muted); font-size: 1.05rem; margin-top: 4px; }
 
-.combo-big { justify-content: center; gap: 14px; margin-block: 22px 8px; min-height: 80px; }
+.combo-big { justify-content: center; margin-block: 22px 8px; min-height: 80px; }
+.combo-big .combo { gap: 12px; }
 .combo-big kbd {
   min-width: 72px;
   height: 70px;
@@ -263,11 +291,15 @@ kbd {
 .lockbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 14px; border-radius: 14px; background: var(--deck-soft); font-size: .9rem; }
 .lockbar span { flex: 1 1 260px; }
 
+.ch-review { width: min(460px, 100%); text-align: start; }
+.ch-review h3 { font-size: 1rem; margin-bottom: 4px; }
+.ch-review ul { list-style: none; margin: 0; padding: 0; }
+.ch-review li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 7px; border-top: 1px solid rgba(255, 255, 255, .14); }
+
 /* ===== מקלדת על המסך ===== */
 .board-wrap { border-top: 1.5px solid rgba(255, 255, 255, .14); padding-top: 14px; }
 .board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--deck-muted); font-size: .9rem; }
 .board-actions { display: flex; gap: 8px; }
-.swipe-hint { display: none; }
 .board-scroll { overflow-x: auto; direction: ltr; padding-bottom: 8px; }
 .board { display: grid; gap: 7px; min-width: 620px; container-type: inline-size; }
 .board-row { display: flex; gap: .7cqw; }
@@ -307,6 +339,7 @@ kbd {
 .queue h2 { font-size: 1rem; padding-inline: 8px; margin-bottom: 8px; }
 .queue ol { list-style: none; margin: 0; padding: 0; max-height: 720px; overflow-y: auto; }
 .queue button {
+  position: relative; /* כולא את טקסט קוראי המסך בתוך אזור הגלילה */
   width: 100%;
   display: flex;
   align-items: center;
@@ -358,6 +391,7 @@ kbd {
 .row strong { display: block; font-weight: 600; }
 .row small { display: block; color: var(--muted); font-size: .84rem; line-height: 1.35; }
 .row .combo { gap: 5px; flex-wrap: nowrap; }
+.row .steps { gap: 6px; max-width: 280px; }
 .row kbd { border: 1px solid var(--cap-side); }
 .tag { display: inline-block; margin-inline-start: 6px; padding: 0 7px; border-radius: 6px; background: rgba(255, 182, 39, .22); font-size: .74rem; font-weight: 600; vertical-align: middle; }
 
@@ -376,16 +410,22 @@ footer { padding-block: 26px 34px; color: var(--muted); font-size: .86rem; text-
   .modes button { flex: 1; }
   .search { flex: 1 1 100%; }
   .actions-gap { flex-basis: 100%; height: 0; }
-  .swipe-hint { display: inline; }
+}
+
+@media (max-width: 700px) {
+  .board { min-width: 0; gap: 8px; }
+  .board-row { gap: 4px; }
+  .key { height: 42px; }
+  .key .he { right: 12%; bottom: 6%; }
 }
 
 @media (max-width: 480px) {
-  .top, .toolbar, main, footer { width: calc(100% - 20px); }
+  .top, .toolbar, .groups, main, footer { width: calc(100% - 20px); }
   .packs button { padding-inline: 11px; font-size: .9rem; }
-  .combo-big { gap: 7px; }
+  .combo-big .combo { gap: 7px; }
   .combo-big kbd { min-width: 52px; height: 54px; padding-inline: 10px; font-size: 1.1rem; }
   .row { grid-template-columns: 18px minmax(0, 1fr); }
-  .row .combo { grid-column: 2; justify-content: flex-end; }
+  .row .steps { grid-column: 2; max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -395,8 +435,8 @@ footer { padding-block: 26px 34px; color: var(--muted); font-size: .86rem; text-
 /* ===== הדפסת דף השליפים ===== */
 @media print {
   :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #ccc; --brand: #222a66; }
-  .top, .toolbar, footer, .sheet-head, .mark { display: none; }
+  .top, .toolbar, .groups, footer, .sheet-head, .mark { display: none !important; }
   .sheet-body { columns: 2; }
-  .sheet-group { box-shadow: none; padding: 0; }
+  .sheet-group { box-shadow: none; padding: 0; break-inside: auto; }
   .row { grid-template-columns: minmax(0, 1fr) auto; padding-block: 4px; }
 }

@@ -31,6 +31,29 @@
       ['ArrowLeft', 1], ['ArrowDown', 1], ['ArrowRight', 1]]
   ];
 
+  /* מקלדת לטלפון: אותם מקשים, בשורות קצרות שנכנסות לרוחב המסך בלי גלילה */
+  const fromBoard = new Map(BOARD.flat().map((k) => [k[0], k]));
+  const row = (...codes) => codes.map((c) => {
+    const [code, , label, he] = fromBoard.get(c);
+    return [code, code === 'Space' ? 3 : 1, label, he];
+  });
+  const keys = (prefix, chars) => chars.split('').map((c) => prefix + c);
+  const fKeys = (from) => Array.from({ length: 6 }, (_, i) => 'F' + (from + i));
+  const PHONE_BOARD = [
+    row('ControlLeft', 'ShiftLeft', 'AltLeft', 'MetaLeft'),
+    row('Escape', 'Tab', 'Enter', 'Backspace', 'Delete'),
+    row(...fKeys(1)),
+    row(...fKeys(7)),
+    row(...keys('Digit', '1234567890')),
+    row(...keys('Key', 'QWERTYUIOP')),
+    row(...keys('Key', 'ASDFGHJKL'), 'Semicolon'),
+    row(...keys('Key', 'ZXCVBNM'), 'Comma', 'Period', 'Slash'),
+    row('Backquote', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Backslash', 'Quote'),
+    row('Home', 'End', 'PageUp', 'PageDown', 'PrintScreen'),
+    row('Space', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight')
+  ];
+  const phone = window.matchMedia('(max-width: 700px)');
+
   /* ===== עזרים ===== */
 
   const $ = (id) => document.getElementById(id);
@@ -65,6 +88,19 @@
     });
   }
 
+  /** מציג את כל שלבי הקיצור, עם "ואז" ביניהם */
+  function renderSteps(container, s, secret) {
+    container.replaceChildren();
+    s.steps.forEach((codes, i) => {
+      if (i) container.append(el('span', 'then', 'ואז'));
+      const part = el('span', 'combo');
+      part.dir = 'ltr';
+      if (secret) part.append(...codes.map(() => el('kbd', 'secret', '?')));
+      else renderCombo(part, codes);
+      container.append(part);
+    });
+  }
+
   /* ===== שמירה מקומית ===== */
 
   function load() {
@@ -82,8 +118,10 @@
         misses: [...state.misses],
         best: state.best,
         pack: state.pack,
+        group: state.group,
         autoNext: ui.autoNext.checked,
-        hideKeys: ui.hideKeys.checked
+        hideKeys: ui.hideKeys.checked,
+        theme: state.theme
       }));
     } catch {
       /* גלישה פרטית או אחסון חסום: ממשיכים בלי לשמור */
@@ -93,9 +131,9 @@
   /* ===== מצב ===== */
 
   const ui = {};
-  ['packs', 'search', 'progressText', 'progressTrack', 'progressFill', 'resetBtn', 'practiceView', 'sheetView', 'sheetBody',
+  ['packs', 'groups', 'search', 'progressText', 'progressTrack', 'progressFill', 'resetBtn', 'practiceView', 'sheetView', 'sheetBody',
     'emptyState', 'clearSearchBtn', 'taskGroup', 'taskCount', 'taskName', 'taskDesc', 'taskCombo', 'notice', 'held', 'feedback',
-    'emptyText', 'challenge', 'chTime', 'chScore', 'chBest', 'chMsg', 'chBtn', 'lockbar', 'lockText', 'lockBtn',
+    'emptyText', 'challenge', 'chTime', 'chScore', 'chBest', 'chMsg', 'chBtn', 'chReview', 'themeBtn', 'lockbar', 'lockText', 'lockBtn',
     'prevBtn', 'nextBtn', 'shuffleBtn', 'hideKeys', 'autoNext', 'clearBtn', 'checkBtn', 'board', 'boardScroll', 'queue', 'printBtn']
     .forEach((id) => { ui[id] = $(id); });
 
@@ -108,6 +146,8 @@
     query: '',
     list: [],             // הקיצורים לאחר סינון, בסדר התרגול
     currentId: null,
+    group: '',            // תוכנה בתוך החבילה, למשל Excel
+    stepIndex: 0,         // בקיצור דו-שלבי: איזה שלב ממתין
     shuffled: false,
     order: SHORTCUTS.map((s) => s.id),
     done: new Set((Array.isArray(stored.done) ? stored.done : []).filter((id) => knownIds.has(id))),
@@ -115,8 +155,9 @@
     missed: false,        // טעות בניסיון הנוכחי
     misses: new Set((Array.isArray(stored.misses) ? stored.misses : []).filter((id) => knownIds.has(id))),
     best: stored.best || {},                                    // שיא אתגר לכל חבילה
-    challenge: { running: false, score: 0, left: CHALLENGE_SECONDS, tick: 0, ended: false },
+    challenge: { running: false, score: 0, left: CHALLENGE_SECONDS, tick: 0, ended: false, missed: new Set() },
     locked: false,        // לכידת מקלדת במסך מלא
+    theme: ['light', 'dark'].includes(stored.theme) ? stored.theme : '',   // ריק = לפי המחשב
     revealed: false,      // במצב אתגר: המקשים נחשפים אחרי טעות או הצלחה
     physical: new Map(),  // code מקורי -> code מנורמל, מקשים שמוחזקים כרגע
     sticky: new Set(),    // מקשים שנבחרו במקלדת שעל המסך
@@ -127,21 +168,24 @@
   };
 
   const current = () => state.list.find((s) => s.id === state.currentId) || null;
+  /** הצירוף שממתינים לו כרגע */
+  const expected = (s) => s.steps[state.stepIndex] || s.codes;
 
   /* ===== סינון ===== */
 
   function matchesQuery(s) {
     const q = state.query.trim().toLowerCase();
     if (!q) return true;
-    const combo = s.labels.join('+').toLowerCase();
+    const combo = s.steps.map((codes) => codes.map(keyLabel).join('+')).join(' ').toLowerCase();
     if (q.includes('+')) return combo.includes(q.replace(/\s/g, ''));
     return [s.name, s.description, s.group, combo].join(' ').toLowerCase().includes(q);
   }
 
-  const inPack = (s) => {
+  const inCategory = (s) => {
     if (state.pack === 'all') return true;
     return state.pack === 'review' ? state.misses.has(s.id) : s.category === state.pack;
   };
+  const inPack = (s) => inCategory(s) && (!state.group || s.group === state.group);
 
   const isPracticing = () => state.mode !== 'sheet';
 
@@ -206,13 +250,9 @@
     ui.taskDesc.textContent = s.description;
 
     const hidden = keysHidden() && !state.revealed;
-    if (hidden) {
-      ui.taskCombo.replaceChildren(...s.codes.map(() => el('kbd', 'secret', '?')));
-      ui.taskCombo.setAttribute('aria-label', 'המקשים מוסתרים');
-    } else {
-      renderCombo(ui.taskCombo, s.codes);
-      ui.taskCombo.removeAttribute('aria-label');
-    }
+    renderSteps(ui.taskCombo, s, hidden);
+    if (hidden) ui.taskCombo.setAttribute('aria-label', 'המקשים מוסתרים');
+    else ui.taskCombo.removeAttribute('aria-label');
 
     ui.notice.hidden = !s.osBlocked || state.locked || state.mode === 'challenge';
     if (!ui.notice.hidden) {
@@ -277,9 +317,8 @@
         if (s.osBlocked) title.append(el('span', 'tag', 'רק במקלדת שעל המסך'));
         text.append(title, el('small', '', s.description));
 
-        const combo = el('span', 'combo');
-        combo.dir = 'ltr';
-        renderCombo(combo, s.codes);
+        const combo = el('span', 'steps');
+        renderSteps(combo, s);
 
         row.append(mark, text, combo);
         li.append(row);
@@ -303,7 +342,7 @@
       key.classList.toggle('good', Boolean(flash) && state.flash.cls === 'good');
       key.classList.toggle('wrong', Boolean(flash) && state.flash.cls === 'wrong');
       /* הרמז מסומן רק על הצד השמאלי, כדי לא להציף את המקלדת */
-      key.classList.toggle('hint', Boolean(showHint) && !held.has(code) && !flash && s.codes.includes(key.dataset.code));
+      key.classList.toggle('hint', Boolean(showHint) && !held.has(code) && !flash && expected(s).includes(key.dataset.code));
       if (MODIFIERS.has(code)) key.setAttribute('aria-pressed', String(state.sticky.has(code)));
     });
 
@@ -326,14 +365,14 @@
     }
   }
 
-  function flash(codes, cls) {
+  function flash(codes, cls, ms = cls === 'good' ? AUTO_NEXT_DELAY : 700) {
     clearTimeout(state.flashTimer);
     state.flash = { codes, cls };
     renderKeys();
     state.flashTimer = setTimeout(() => {
       state.flash = null;
       renderKeys();
-    }, cls === 'good' ? AUTO_NEXT_DELAY : 700);
+    }, ms);
   }
 
   /* ===== מהלך התרגול ===== */
@@ -342,6 +381,7 @@
     clearTimeout(state.timer);
     clearTimeout(state.flashTimer);
     state.solved = false;
+    state.stepIndex = 0;
     state.missed = false;
     state.revealed = false;
     state.sticky.clear();
@@ -372,7 +412,14 @@
     const pressed = sortCodes(codes);
     state.sticky.clear();
 
-    if (sameCombo(pressed, s.codes)) {
+    const want = expected(s);
+    if (sameCombo(pressed, want)) {
+      if (state.stepIndex < s.steps.length - 1) {
+        state.stepIndex += 1;
+        setFeedback('', 'השלב הראשון נכון. שחררו, ועכשיו השלב השני.');
+        flash(want, 'good', 450);
+        return;
+      }
       state.solved = true;
       state.revealed = true;
       const isNew = !state.done.has(s.id);
@@ -381,8 +428,8 @@
       if (state.mode === 'challenge') {
         state.challenge.score += 1;
         save();
-        setFeedback('ok', 'נכון!', s.codes);
-        flash(s.codes, 'good');
+        setFeedback('ok', 'נכון!');
+        flash(want, 'good');
         renderChallenge();
         renderTask();
         renderProgress();
@@ -392,8 +439,8 @@
       save();
       /* עוצרים לחגוג רק ברגע שבו הרשימה הושלמה */
       const allDone = isNew && state.list.every((x) => state.done.has(x.id));
-      setFeedback('ok', allDone ? 'נכון, וסיימתם את כל הקיצורים ברשימה הזו!' : 'נכון!', s.codes);
-      flash(s.codes, 'good');
+      setFeedback('ok', allDone ? 'נכון, וסיימתם את כל הקיצורים ברשימה הזו!' : 'נכון!');
+      flash(want, 'good');
       renderTask();
       renderQueue();
       renderProgress();
@@ -404,13 +451,16 @@
     state.revealed = true;
     state.missed = true;
     state.misses.add(s.id);
+    if (state.mode === 'challenge') state.challenge.missed.add(s.id);
     save();
-    const missing = s.codes.filter((c) => !pressed.includes(c));
-    const extra = pressed.filter((c) => !s.codes.includes(c));
+    const missing = want.filter((c) => !pressed.includes(c));
+    const extra = pressed.filter((c) => !want.includes(c));
+    const restart = state.stepIndex > 0;
+    state.stepIndex = 0;
     let text = 'לא בדיוק. לחצתם:';
     if (!extra.length && missing.length) text = 'חסר מקש. לחצתם:';
     else if (!missing.length && extra.length) text = 'יש מקש מיותר. לחצתם:';
-    setFeedback('bad', text, pressed);
+    setFeedback('bad', (restart ? 'מתחילים שוב מהשלב הראשון. ' : '') + text, pressed);
     renderTask();
     flash(pressed, 'wrong');
   }
@@ -428,11 +478,23 @@
     ui.challenge.hidden = !on;
     ui.practiceView.classList.toggle('is-challenge', on);
     ui.practiceView.classList.toggle('is-idle', on && !ch.running);
+    ui.chReview.hidden = !on || !ch.ended || !ch.missed.size;
     if (!on) return;
+
+    if (!ui.chReview.hidden) {
+      const items = SHORTCUTS.filter((s) => ch.missed.has(s.id)).map((s) => {
+        const li = el('li');
+        const combo = el('span', 'steps');
+        renderSteps(combo, s);
+        li.append(el('span', '', s.name), combo);
+        return li;
+      });
+      ui.chReview.querySelector('ul').replaceChildren(...items);
+    }
 
     ui.chTime.textContent = ch.left;
     ui.chScore.textContent = ch.score;
-    ui.chBest.textContent = state.best[state.pack] || 0;
+    ui.chBest.textContent = state.best[state.group || state.pack] || 0;
     ui.chBtn.textContent = ch.running ? 'עצירה' : (ch.ended ? 'עוד סיבוב' : 'התחלה');
     ui.chBtn.disabled = challengePool().length < 2;
     if (ui.chBtn.disabled) ui.chMsg.textContent = 'בחבילה הזו אין מספיק קיצורים לאתגר. בחרו חבילה אחרת.';
@@ -449,6 +511,7 @@
 
   function startChallenge() {
     stopChallenge();
+    state.challenge.missed.clear();
     Object.assign(state.challenge, { running: true, score: 0, left: CHALLENGE_SECONDS });
     const endAt = Date.now() + CHALLENGE_SECONDS * 1000;
     state.challenge.tick = setInterval(() => {
@@ -464,7 +527,7 @@
     stopChallenge();
     state.challenge.ended = true;
     state.challenge.score = score;
-    state.best[state.pack] = Math.max(score, state.best[state.pack] || 0);
+    state.best[state.group || state.pack] = Math.max(score, state.best[state.group || state.pack] || 0);
     save();
     render();
   }
@@ -477,7 +540,9 @@
 
   /* ===== לכידת מקלדת (Keyboard Lock API, ב-Chrome ו-Edge למחשב) ===== */
 
-  const canLock = Boolean(navigator.keyboard?.lock && document.documentElement.requestFullscreen);
+  /* רק במחשב עם עכבר: בטלפון אין טעם ללכוד מקלדת */
+  const canLock = Boolean(navigator.keyboard?.lock && document.documentElement.requestFullscreen)
+    && window.matchMedia('(pointer: fine)').matches;
 
   function renderLock() {
     ui.lockbar.hidden = !canLock || state.challenge.running;
@@ -560,7 +625,7 @@
 
     const combo = sortCodes([...mods, code]);
     const hasCommandMod = mods.some((m) => m !== 'ShiftLeft');
-    const isTarget = sameCombo(combo, s.codes);
+    const isTarget = sameCombo(combo, expected(s));
 
     /* Enter אחרי הצלחה: לקיצור הבא */
     if (state.solved && state.mode === 'practice' && code === 'Enter' && !mods.length) {
@@ -604,7 +669,7 @@
       const s = current();
       const { codes } = state.chord;
       state.chord = null;
-      if (s && (codes.length > 1 || sameCombo(codes, s.codes))) evaluate(codes);
+      if (s && (codes.length > 1 || sameCombo(codes, expected(s)))) evaluate(codes);
     }
 
     if (MODIFIERS.has(code)) e.preventDefault(); // מונע מ-Alt לפתוח את תפריט הדפדפן
@@ -628,7 +693,7 @@
   /* ===== מקלדת על המסך ===== */
 
   function buildBoard() {
-    ui.board.replaceChildren(...BOARD.map((row) => {
+    ui.board.replaceChildren(...(phone.matches ? PHONE_BOARD : BOARD).map((row) => {
       const line = el('div', 'board-row');
       row.forEach(([raw, width, label, he]) => {
         const code = normalize(raw);
@@ -661,13 +726,23 @@
       if (state.sticky.has(code)) state.sticky.delete(code);
       else state.sticky.add(code);
       /* צירוף ללא מקש רגיל נבדק ברגע שהוא מושלם */
-      if (sameCombo([...state.sticky], current().codes)) evaluate([...state.sticky]);
+      if (sameCombo([...state.sticky], expected(current()))) evaluate([...state.sticky]);
       else setFeedback('', 'עכשיו בחרו את המקש הבא. לצירוף של Alt, Ctrl, Shift או Win בלבד, סיימו ב"בדיקה".');
       renderKeys();
       return;
     }
 
     evaluate([...state.sticky, ...[...state.physical.values()].filter((c) => MODIFIERS.has(c)), code]);
+  }
+
+  /* ===== מצב כהה ===== */
+
+  const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+  const isDark = () => (state.theme ? state.theme === 'dark' : systemDark.matches);
+
+  function applyTheme() {
+    if (state.theme) document.documentElement.dataset.theme = state.theme;
+    ui.themeBtn.textContent = isDark() ? 'מצב בהיר' : 'מצב כהה';
   }
 
   /* ===== אירועים ===== */
@@ -687,6 +762,18 @@
       btn.type = 'button';
       btn.dataset.pack = p.id;
       btn.setAttribute('aria-pressed', String(p.id === state.pack));
+      return btn;
+    }));
+  }
+
+  function buildGroups() {
+    const names = [...new Set(SHORTCUTS.filter((s) => s.category === state.pack).map((s) => s.group))];
+    ui.groups.hidden = names.length < 2;
+    ui.groups.replaceChildren(...['', ...names].map((name) => {
+      const btn = el('button', '', name || 'הכול בחבילה');
+      btn.type = 'button';
+      btn.dataset.group = name;
+      btn.setAttribute('aria-pressed', String(name === state.group));
       return btn;
     }));
   }
@@ -739,8 +826,21 @@
       if (!btn) return;
       stopChallenge();
       state.pack = btn.dataset.pack;
+      state.group = '';
       state.currentId = null;
+      buildGroups();
       ui.packs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      save();
+      applyFilter();
+    });
+
+    ui.groups.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      stopChallenge();
+      state.group = btn.dataset.group;
+      state.currentId = null;
+      buildGroups();
       save();
       applyFilter();
     });
@@ -771,7 +871,16 @@
     });
 
     ui.prevBtn.addEventListener('click', () => step(-1));
-    ui.nextBtn.addEventListener('click', () => step(1));
+    ui.nextBtn.addEventListener('click', () => {
+      /* דילוג באתגר נחשב קיצור שצריך לחזור עליו */
+      const s = current();
+      if (state.challenge.running && s && !state.solved) {
+        state.challenge.missed.add(s.id);
+        state.misses.add(s.id);
+        save();
+      }
+      step(1);
+    });
     ui.shuffleBtn.addEventListener('click', toggleShuffle);
     ui.hideKeys.addEventListener('change', () => { state.revealed = state.solved; save(); render(); });
     ui.autoNext.addEventListener('change', () => { clearTimeout(state.timer); save(); });
@@ -784,6 +893,12 @@
       stopChallenge();
       render();
     });
+    ui.themeBtn.addEventListener('click', () => {
+      state.theme = isDark() ? 'light' : 'dark';
+      applyTheme();
+      save();
+    });
+    systemDark.addEventListener('change', applyTheme);
     ui.lockBtn.addEventListener('click', toggleLock);
     document.addEventListener('fullscreenchange', onFullscreenChange);
     ui.printBtn.addEventListener('click', () => window.print());
@@ -815,7 +930,16 @@
   ui.autoNext.checked = stored.autoNext !== false;
   ui.hideKeys.checked = stored.hideKeys === true;
   buildPacks();
+  if (SHORTCUTS.some((s) => s.category === state.pack && s.group === stored.group)) state.group = stored.group;
+  buildGroups();
   buildBoard();
+  phone.addEventListener('change', () => { buildBoard(); render(); });
   bind();
+  applyTheme();
   applyFilter();
+
+  /* עבודה ללא אינטרנט והתקנה כאפליקציה (רק בשרת, לא בפתיחת קובץ מקומי) */
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 })();

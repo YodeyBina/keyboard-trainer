@@ -2,7 +2,9 @@
  * מאגר קיצורי המקלדת.
  *
  * להוספת קיצור: שורה חדשה ברשימה המתאימה, בסדר הבא:
- *   מזהה, שם בעברית, תיאור, codes (לפי event.code), osBlocked, אזהרה (רשות)
+ *   מזהה, שם בעברית, תיאור, codes (לפי event.code), osBlocked, אזהרה (רשות), then (רשות)
+ *
+ * then הוא צירוף שני, לקיצורים בשני שלבים כמו Ctrl+K ואז Ctrl+S.
  *
  * מקשי מודיפיקציה נכתבים תמיד בצורת "Left"; צד ימין מזוהה אוטומטית.
  * osBlocked: true פירושו שהמערכת או הדפדפן תופסים את הקיצור לפני שהדף יכול לעצור אותו.
@@ -129,16 +131,90 @@
         ['vs-extensions', 'חלונית ההרחבות', 'חיפוש והתקנה של תוספים', [C, S, 'KeyX'], false],
         ['vs-split', 'פיצול העורך', 'שני קבצים זה לצד זה', [C, 'Backslash'], false],
         ['vs-chat', 'פתיחת חלונית הצ׳אט', 'שיחה עם עוזר הבינה המלאכותית', [C, A, 'KeyI'], false],
-        ['vs-inlinechat', 'צ׳אט בתוך הקוד', 'בקשה ישירות בשורה שבה הסמן', [C, 'KeyI'], false]
+        ['vs-inlinechat', 'צ׳אט בתוך הקוד', 'בקשה ישירות בשורה שבה הסמן', [C, 'KeyI'], false],
+        ['vs-keys', 'רשימת קיצורי המקלדת', 'צפייה ושינוי של כל הקיצורים', [C, 'KeyK'], false, '', [C, 'KeyS']],
+        ['vs-addcomment', 'הוספת הערה לבחירה', 'הופך את השורות המסומנות להערה', [C, 'KeyK'], false, '', [C, 'KeyC']],
+        ['vs-uncomment', 'הסרת הערה', 'מחזיר שורות מוערות לקוד', [C, 'KeyK'], false, '', [C, 'KeyU']],
+        ['vs-foldall', 'קיפול כל הבלוקים', 'תמונת על של הקובץ', [C, 'KeyK'], false, '', [C, 'Digit0']],
+        ['vs-unfoldall', 'פתיחת כל הבלוקים', 'מבטל את הקיפול', [C, 'KeyK'], false, '', [C, 'KeyJ']],
+        ['vs-zen', 'מצב ריכוז (Zen)', 'מסתיר הכול חוץ מהקוד', [C, 'KeyK'], false, '', ['KeyZ']],
+        ['vs-openfolder', 'פתיחת תיקייה', 'טוען פרויקט לעורך', [C, 'KeyK'], false, '', [C, 'KeyO']],
+        ['vs-saveall', 'שמירת כל הקבצים', 'שומר את כל מה שפתוח', [C, 'KeyK'], false, '', ['KeyS']]
+      ]
+    },
+    {
+      category: 'office', group: 'Excel', items: [
+        ['xl-edit', 'עריכת התא', 'נכנסים לתא בלי למחוק את תוכנו', ['F2'], false],
+        ['xl-absref', 'קיבוע הפניה ($)', 'בתוך נוסחה. מחוץ לה: חזרה על הפעולה האחרונה', ['F4'], false],
+        ['xl-autosum', 'סכום אוטומטי', 'מוסיף נוסחת SUM', [A, 'Equal'], false],
+        ['xl-date', 'הכנסת תאריך היום', 'ערך קבוע שלא מתעדכן', [C, 'Semicolon'], false],
+        ['xl-time', 'הכנסת השעה הנוכחית', 'ערך קבוע שלא מתעדכן', [C, S, 'Semicolon'], false],
+        ['xl-format', 'עיצוב תאים', 'פותח את חלון העיצוב', [C, 'Digit1'], false],
+        ['xl-table', 'יצירת טבלה', 'הופך את הטווח לטבלה', [C, 'KeyT'], true],
+        ['xl-flashfill', 'מילוי מהיר', 'Excel מזהה את הדפוס וממלא את השאר', [C, 'KeyE'], false],
+        ['xl-filldown', 'מילוי כלפי מטה', 'מעתיק את התא העליון לתאים שמתחתיו', [C, 'KeyD'], false],
+        ['xl-fillrange', 'מילוי כל הטווח', 'אותו ערך בכל התאים המסומנים', [C, 'Enter'], false],
+        ['xl-linebreak', 'שורה חדשה בתוך תא', 'ממשיכים לכתוב באותו תא', [A, 'Enter'], false],
+        ['xl-edge', 'קפיצה לסוף הנתונים', 'עד התא המלא האחרון בעמודה', [C, 'ArrowDown'], false],
+        ['xl-selectedge', 'בחירה עד סוף הנתונים', 'מסמן את כל הדרך למטה', [C, S, 'ArrowDown'], false],
+        ['xl-column', 'בחירת עמודה שלמה', 'העמודה של התא הנוכחי', [C, 'Space'], false],
+        ['xl-row', 'בחירת שורה שלמה', 'השורה של התא הנוכחי', [S, 'Space'], false],
+        ['xl-nextsheet', 'מעבר לגיליון הבא', 'בין הגיליונות שבתחתית', [C, 'PageDown'], true],
+        ['xl-newsheet', 'גיליון חדש', 'מוסיף גיליון לחוברת', [S, 'F11'], false],
+        ['xl-currency', 'עיצוב כמטבע', 'סימן מטבע ושתי ספרות אחרי הנקודה', [C, S, 'Digit4'], false],
+        ['xl-percent', 'עיצוב כאחוזים', '0.5 יוצג כ-50%', [C, S, 'Digit5'], false],
+        ['xl-note', 'הוספת פתק לתא', 'הוספה או עריכה', [S, 'F2'], false],
+        ['xl-saveas', 'שמירה בשם', 'שמירת עותק בשם או במקום אחר', ['F12'], true]
+      ]
+    },
+    {
+      category: 'office', group: 'Word', items: [
+        ['wd-bold', 'טקסט מודגש', 'מפעיל או מבטל הדגשה', [C, 'KeyB'], false],
+        ['wd-italic', 'טקסט נטוי', 'מפעיל או מבטל הטיה', [C, 'KeyI'], false],
+        ['wd-underline', 'קו תחתון', 'מפעיל או מבטל קו תחתון', [C, 'KeyU'], false],
+        ['wd-right', 'יישור לימין', 'הכי שימושי בעברית', [C, 'KeyR'], false],
+        ['wd-left', 'יישור לשמאל', 'מצמיד את הפסקה לשמאל', [C, 'KeyL'], false],
+        ['wd-center', 'מרכוז', 'ממקם את הפסקה באמצע', [C, 'KeyE'], false],
+        ['wd-justify', 'יישור לשני הצדדים', 'שוליים ישרים מימין ומשמאל', [C, 'KeyJ'], false],
+        ['wd-h1', 'כותרת 1', 'מחיל סגנון כותרת ראשית', [C, A, 'Digit1'], false],
+        ['wd-h2', 'כותרת 2', 'מחיל סגנון כותרת משנה', [C, A, 'Digit2'], false],
+        ['wd-pagebreak', 'מעבר עמוד', 'ממשיך בעמוד חדש', [C, 'Enter'], false],
+        ['wd-bigger', 'הגדלת גופן בנקודה', 'על הטקסט המסומן', [C, 'BracketRight'], false],
+        ['wd-smaller', 'הקטנת גופן בנקודה', 'על הטקסט המסומן', [C, 'BracketLeft'], false],
+        ['wd-clear', 'ניקוי עיצוב תווים', 'מחזיר את הטקסט לעיצוב הרגיל', [C, 'Space'], false],
+        ['wd-font', 'חלון הגופן', 'כל הגדרות הגופן', [C, 'KeyD'], false],
+        ['wd-spell', 'בדיקת איות ודקדוק', 'פותח את חלונית העורך', ['F7'], false]
+      ]
+    },
+    {
+      category: 'office', group: 'PowerPoint', items: [
+        ['pp-newslide', 'שקופית חדשה', 'מוסיף שקופית למצגת', [C, 'KeyM'], false],
+        ['pp-dupslide', 'שכפול שקופית', 'עותק של השקופית הנבחרת', [C, S, 'KeyD'], false],
+        ['pp-start', 'הצגה מההתחלה', 'מפעיל את המצגת', ['F5'], false],
+        ['pp-startcurrent', 'הצגה מהשקופית הנוכחית', 'ממשיכים מאיפה שאתם', [S, 'F5'], false],
+        ['pp-group', 'קיבוץ עצמים', 'מאחד את המסומנים לקבוצה', [C, 'KeyG'], false],
+        ['pp-ungroup', 'פירוק קבוצה', 'מפריד את העצמים', [C, S, 'KeyG'], false]
+      ]
+    },
+    {
+      category: 'office', group: 'Outlook החדש', items: [
+        ['ol-new', 'הודעה חדשה', 'פותח חלון כתיבה', [C, 'KeyN'], true],
+        ['ol-reply', 'השב', 'תשובה לשולח', [C, 'KeyR'], false],
+        ['ol-replyall', 'השב לכולם', 'תשובה לכל הנמענים', [C, S, 'KeyR'], false],
+        ['ol-forward', 'העברה', 'שולח את ההודעה למישהו אחר', [C, 'KeyF'], false],
+        ['ol-send', 'שליחה', 'שולח את ההודעה', [C, 'Enter'], false],
+        ['ol-mail', 'מעבר לדואר', 'חזרה לתיבת הדואר', [C, 'Digit1'], false],
+        ['ol-calendar', 'מעבר ליומן', 'פותח את לוח השנה', [C, 'Digit2'], false]
       ]
     }
   ];
 
   const list = [];
   GROUPS.forEach(({ category, group, items }) => {
-    items.forEach(([id, name, description, codes, osBlocked, warning]) => {
+    items.forEach(([id, name, description, codes, osBlocked, warning, then]) => {
       list.push({
         id, category, group, name, description, codes,
+        steps: then ? [codes, then] : [codes],
         labels: codes.map(labelFor),
         osBlocked,
         warning: warning || ''
@@ -151,6 +227,7 @@
     { id: 'all', name: 'הכול' },
     { id: 'windows', name: 'Windows ודפדפן' },
     { id: 'editing', name: 'עריכה וקוד' },
+    { id: 'office', name: 'Office' },
     { id: 'review', name: 'לחזרה' }
   ];
   window.keyLabel = labelFor;
