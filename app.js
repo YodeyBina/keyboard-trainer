@@ -929,8 +929,17 @@
 
   ui.autoNext.checked = stored.autoNext !== false;
   ui.hideKeys.checked = stored.hideKeys === true;
-  buildPacks();
   if (SHORTCUTS.some((s) => s.category === state.pack && s.group === stored.group)) state.group = stored.group;
+
+  /* קישור ממדריך: ?app=excel פותח ישר את התוכנה הזו */
+  const guide = (window.GUIDES || []).find((g) => g.slug === new URLSearchParams(location.search).get('app'));
+  const guideItem = guide && SHORTCUTS.find((s) => s.group === guide.group);
+  if (guideItem) {
+    state.pack = guideItem.category;
+    state.group = guide.group;
+    state.currentId = null;
+  }
+  buildPacks();
   buildGroups();
   buildBoard();
   phone.addEventListener('change', () => { buildBoard(); render(); });

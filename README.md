@@ -17,6 +17,8 @@
 | `style.css` | עיצוב, מצב כהה, התאמה לנייד, הדפסה |
 | `shortcuts.js` | מאגר הקיצורים (144) |
 | `app.js` | לוגיקה |
+| `build.js` | בונה את דפי המדריכים, `sitemap.xml` ו-`404.html` (`node build.js`) |
+| `excel.html`, `word.html` ועוד | דפי מדריך סטטיים, נוצרים אוטומטית |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | עבודה ללא אינטרנט והתקנה כאפליקציה |
 | `fonts.css`, `OFL.txt` | הגופן Rubik ורישיונו |
 
@@ -32,3 +34,13 @@
 - הזיהוי לפי `event.code`, כלומר לפי מיקום המקש, כך שהוא עובד בעברית. בפריסות כמו Dvorak התוויות לא יתאימו.
 - בטלפון ובטאבלט מתרגלים בנגיעה במקלדת שעל המסך. בטלפון היא מוצגת בפריסה מקוצרת שנכנסת לרוחב המסך.
 - ההתקדמות נשמרת ב-`localStorage`, בדפדפן ובמכשיר הנוכחיים בלבד.
+
+## קידום בגוגל
+אחרי כל שינוי ב-`shortcuts.js` מריצים `node build.js`, והמדריכים וה-sitemap מתעדכנים. אם האתר יעבור לדומיין משלכם: `SITE_URL=https://example.com/ node build.js`, ובנוסף מחליפים את הכתובת ב-`index.html` (תגיות `canonical`, `og:url`, `og:image` וה-JSON-LD).
+
+1. נכנסים ל-[Search Console](https://search.google.com/search-console) ויוצרים נכס מסוג **קידומת כתובת** עם `https://yodeybina.github.io/keyboard-trainer/`.
+2. מאמתים בעלות. הדרך הקלה היא תגית `<meta name="google-site-verification" content="...">` שמוסיפים ב-`<head>` של `index.html`.
+3. בדוח **Sitemaps** מגישים `sitemap.xml`.
+4. ב-**בדיקת כתובת אתר** מדביקים כל כתובת ולוחצים **בקשת אינדוקס**.
+
+`robots.txt` לא נכלל, כי גוגל קוראת אותו רק מתיקיית השורש של הדומיין, ובכתובת מסוג `github.io/keyboard-trainer/` אין לו השפעה.
