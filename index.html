@@ -21,10 +21,11 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="theme-color" content="#222a66">
-  <link rel="stylesheet" href="fonts.css?v=c71a5fc7">
-  <link rel="stylesheet" href="style.css?v=c71a5fc7">
+  <link rel="stylesheet" href="fonts.css?v=8bfa9ae3">
+  <link rel="stylesheet" href="style.css?v=8bfa9ae3">
 </head>
 <body>
+  <a class="skip" href="#main">דילוג לתרגול</a>
   <header class="top">
     <div class="brand">
       <span class="brand-keys" aria-hidden="true" dir="ltr"><kbd>K</kbd><kbd>ל</kbd></span>
@@ -53,7 +54,7 @@
     </div>
   </header>
 
-  <div class="toolbar">
+  <div class="toolbar" role="search">
     <div class="packs" id="packs" role="group" aria-label="חבילת קיצורים"></div>
     <label class="search">
       <span class="sr-only">חיפוש קיצור</span>
@@ -63,7 +64,7 @@
 
   <div class="groups" id="groups" role="group" aria-label="תוכנה" hidden></div>
 
-  <main>
+  <main id="main" tabindex="-1">
     <noscript><p class="empty">כדי להשתמש באתר צריך להפעיל JavaScript.</p></noscript>
 
     <section id="practiceView" class="practice" aria-label="מצב תרגול">
@@ -129,13 +130,14 @@
         </div>
       </div>
 
-      <aside class="queue" aria-label="הקיצורים בחבילה">
+      <nav class="queue" aria-label="הקיצורים בחבילה">
         <h2>בחבילה הזו</h2>
         <ol id="queue"></ol>
-      </aside>
+      </nav>
     </section>
 
     <section id="sheetView" class="sheet" aria-label="דף שליפים" hidden>
+      <h2 class="sr-only">כל הקיצורים</h2>
       <div class="sheet-head">
         <p>כל הקיצורים במבט אחד. לחיצה על שורה פותחת אותה בתרגול.</p>
         <button type="button" class="btn btn-small" id="printBtn">הדפסה</button>
@@ -154,24 +156,27 @@
     <p>רוצים רשימה מלאה לקריאה, בלי לתרגל? לכל תוכנה יש מדריך עם כל הקיצורים והסבר קצר לכל אחד.</p>
     <ul class="guide-links">
 <!-- guides:start -->
-        <li><a href="windows.html"><strong>Windows</strong><span>28 קיצורים</span></a></li>
-        <li><a href="chrome-edge.html"><strong>Chrome ו-Edge</strong><span>24 קיצורים</span></a></li>
+        <li><a href="windows.html"><strong>Windows</strong><span>61 קיצורים</span></a></li>
+        <li><a href="chrome-edge.html"><strong>Chrome ו-Edge</strong><span>43 קיצורים</span></a></li>
         <li><a href="text-editing.html"><strong>עריכת טקסט</strong><span>12 קיצורים</span></a></li>
-        <li><a href="vscode.html"><strong>VS Code</strong><span>31 קיצורים</span></a></li>
-        <li><a href="excel.html"><strong>Excel</strong><span>21 קיצורים</span></a></li>
-        <li><a href="word.html"><strong>Word</strong><span>15 קיצורים</span></a></li>
-        <li><a href="powerpoint.html"><strong>PowerPoint</strong><span>6 קיצורים</span></a></li>
-        <li><a href="outlook.html"><strong>Outlook</strong><span>7 קיצורים</span></a></li>
+        <li><a href="vscode.html"><strong>VS Code</strong><span>76 קיצורים</span></a></li>
+        <li><a href="excel.html"><strong>Excel</strong><span>53 קיצורים</span></a></li>
+        <li><a href="word.html"><strong>Word</strong><span>49 קיצורים</span></a></li>
+        <li><a href="powerpoint.html"><strong>PowerPoint</strong><span>29 קיצורים</span></a></li>
+        <li><a href="outlook.html"><strong>Outlook</strong><span>19 קיצורים</span></a></li>
 <!-- guides:end -->
     </ul>
   </section>
 
   <footer>
     <button type="button" class="link-btn" id="themeBtn">מצב כהה</button>
+    <button type="button" class="link-btn" id="exportBtn">שמירת גיבוי</button>
+    <label class="link-btn file-btn">טעינת גיבוי<input type="file" id="importFile" class="sr-only" accept="application/json,.json"></label>
+    <p id="backupMsg" role="status"></p>
     <p>הזיהוי נעשה לפי מיקום המקש, ולכן הוא עובד גם כשהמקלדת בעברית. ההתקדמות נשמרת בדפדפן הזה בלבד.</p>
   </footer>
 
-  <script src="shortcuts.js?v=c71a5fc7"></script>
-  <script src="app.js?v=c71a5fc7"></script>
+  <script src="shortcuts.js?v=8bfa9ae3"></script>
+  <script src="app.js?v=8bfa9ae3"></script>
 </body>
 </html>

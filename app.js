@@ -305,7 +305,11 @@
       groups.get(s.group).push(s);
     });
 
-    ui.sheetBody.replaceChildren(...[...groups].map(([name, items]) => {
+    /* קפיצה מהירה בין תוכנות, כשיש יותר מקבוצה אחת */
+    const jump = el('nav', 'sheet-jump');
+    jump.setAttribute('aria-label', 'קפיצה לתוכנה');
+    jump.hidden = groups.size < 2;
+    const boxes = [...groups].map(([name, items]) => {
       const box = el('section', 'sheet-group');
       const ul = el('ul');
       items.forEach((s) => {
@@ -329,9 +333,20 @@
         li.append(row);
         ul.append(li);
       });
-      box.append(el('h3', '', name), ul);
+      const title = el('h3', '', name);
+      title.tabIndex = -1;
+      title.append(el('span', 'count', String(items.length)));
+      box.append(title, ul);
+      const go = el('button', '', name);
+      go.type = 'button';
+      go.addEventListener('click', () => {
+        box.scrollIntoView();
+        title.focus({ preventScroll: true });
+      });
+      jump.append(go);
       return box;
-    }));
+    });
+    ui.sheetBody.replaceChildren(jump, ...boxes);
   }
 
   /** מצב המקשים: לחוצים, רמז, תוצאה */
@@ -549,7 +564,10 @@
   function nextQuestion() {
     if (!state.challenge.running) return;
     const pool = challengePool().filter((s) => s.id !== state.currentId);
-    if (pool.length) goTo(pool[Math.floor(Math.random() * pool.length)].id);
+    /* בערך שליש מהשאלות מגיעות מקיצורים שטעיתם בהם */
+    const weak = pool.filter((s) => state.misses.has(s.id));
+    const from = weak.length && Math.random() < 0.35 ? weak : pool;
+    if (from.length) goTo(from[Math.floor(Math.random() * from.length)].id);
   }
 
   function startChallenge() {
@@ -651,6 +669,12 @@
   }
 
   function onKeyDown(e) {
+    /* "/" בדף השליפים מעביר לחיפוש */
+    if (e.key === '/' && !isPracticing() && !isTyping(e.target) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      ui.search.focus();
+      return;
+    }
     if (!isPracticing() || ui.practiceView.hidden || isTyping(e.target) || !e.code) return;
     if (state.mode === 'challenge' && !state.challenge.running) return;
 
@@ -872,7 +896,34 @@
     ui.resetBtn.textContent = 'איפוס';
   }
 
+  /* ===== גיבוי ושחזור של ההתקדמות (קובץ JSON מקומי) ===== */
+
+  function exportProgress() {
+    save();
+    const link = el('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(load())], { type: 'application/json' }));
+    link.download = 'keyboard-trainer-progress.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  async function importProgress(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data?.done)) throw new Error('format');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      location.reload();
+    } catch {
+      $('backupMsg').textContent = 'לא הצלחנו לטעון את הקובץ. בחרו קובץ גיבוי שנשמר מהאתר הזה.';
+    }
+    e.target.value = '';
+  }
+
   function bind() {
+    $('exportBtn').addEventListener('click', exportProgress);
+    $('importFile').addEventListener('change', importProgress);
     document.querySelector('.modes').addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (btn) setMode(btn.dataset.mode);

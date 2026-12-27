@@ -539,3 +539,26 @@ body.fit .challenge { margin-bottom: 6px; padding-bottom: 6px; }
   .sheet-group { box-shadow: none; padding: 0; break-inside: auto; }
   .row { grid-template-columns: minmax(0, 1fr) auto; padding-block: 4px; }
 }
+
+/* קישור דילוג: נראה רק בניווט במקלדת */
+.skip { position: absolute; inset-inline-start: 8px; top: -100px; z-index: 20; padding: 8px 14px; border-radius: 8px; background: Canvas; color: CanvasText; }
+.skip:focus { top: 8px; }
+/* דף שליפים ארוך: הדפדפן מצייר רק את מה שקרוב למסך */
+@media screen { .sheet-group { content-visibility: auto; contain-intrinsic-size: auto 420px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* מיקוד ברור במקלדת, כותרות מאוזנות, וכפתור בחירת קובץ */
+:focus-visible, .file-btn:focus-within { outline: 3px solid Highlight; outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+.file-btn { cursor: pointer; display: inline-block; }
+
+/* דף שליפים: ניווט בין תוכנות ומספר הקיצורים בכל אחת */
+.sheet-jump { column-span: all; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.sheet-jump[hidden] { display: none; }
+.sheet-jump button { border: 2px solid var(--line); border-radius: 99px; padding: 4px 14px; background: var(--surface); color: var(--ink); }
+.sheet-jump button:hover { border-color: var(--brand); }
+.sheet-group { scroll-margin-top: 12px; }
+.sheet-group h3 .count { display: inline-block; unicode-bidi: isolate; margin-inline-start: 10px; font-size: .85rem; font-weight: 500; color: var(--muted); }
+/* רשימת התרגול ארוכה: מציירים רק את מה שנראה */
+.queue li { content-visibility: auto; contain-intrinsic-size: auto 40px; }
+@media print { .sheet-jump { display: none; } }
