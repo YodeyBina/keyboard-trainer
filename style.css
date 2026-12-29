@@ -436,6 +436,16 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 .guide-links a:hover { border-color: var(--brand); }
 .guide-links span { color: var(--muted); font-size: .86rem; }
 
+/* הסבר ושאלות נפוצות (דף הבית ודפי המדריכים) */
+.info { width: min(940px, 100% - 32px); margin: 40px auto 0; }
+.info h2, .guide .faq h2 { font-size: 1.3rem; font-weight: 800; margin: 28px 0 12px; }
+.info h2:first-child { margin-top: 0; }
+.info p { color: var(--muted); line-height: 1.75; max-width: 72ch; margin-bottom: 12px; }
+.guide .faq { margin-top: 32px; }
+.faq-item { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; margin-bottom: 10px; }
+.faq-item h3 { font-size: 1.02rem; font-weight: 700; margin-bottom: 6px; }
+.faq-item p { color: var(--muted); line-height: 1.7; max-width: 72ch; }
+
 @media (max-width: 600px) {
   .guide-table thead { display: none; }
   .guide-table tbody tr { display: grid; gap: 6px; padding: 12px 16px; }
@@ -485,7 +495,7 @@ a.btn { display: inline-block; text-decoration: none; text-align: center; }
 body.fit .top { grid-template-columns: 1fr auto auto; padding-block: 10px 8px; }
 body.fit .brand h1 { font-size: 1.1rem; }
 body.fit .brand-keys kbd { min-width: 30px; height: 30px; font-size: .9rem; }
-body.fit .toolbar, body.fit .groups, body.fit .queue, body.fit .guides, body.fit footer,
+body.fit .toolbar, body.fit .groups, body.fit .queue, body.fit .guides, body.fit .info, body.fit footer,
 body.fit .lockbar, body.fit .progress, body.fit .task-head, body.fit .task-desc, body.fit .board-head p { display: none; }
 body.fit .practice { grid-template-columns: minmax(0, 1fr); }
 body.fit .deck { padding: 12px clamp(12px, 2vw, 24px); border-radius: 20px; }
@@ -534,7 +544,7 @@ body.fit .challenge { margin-bottom: 6px; padding-bottom: 6px; }
 /* ===== הדפסת דף השליפים ===== */
 @media print {
   :root { --bg: #fff; --surface: #fff; --ink: #000; --muted: #444; --line: #ccc; --brand: #222a66; }
-  .top, .toolbar, .groups, .guides, footer, .sheet-head, .mark { display: none !important; }
+  .top, .toolbar, .groups, .guides, .info, footer, .sheet-head, .mark { display: none !important; }
   .sheet-body { columns: 2; }
   .sheet-group { box-shadow: none; padding: 0; break-inside: auto; }
   .row { grid-template-columns: minmax(0, 1fr) auto; padding-block: 4px; }
