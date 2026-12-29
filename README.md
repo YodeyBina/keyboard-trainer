@@ -15,7 +15,7 @@
 |---|---|
 | `index.html` | מבנה הדף |
 | `style.css` | עיצוב, מצב כהה, התאמה לנייד, הדפסה |
-| `shortcuts.js` | מאגר הקיצורים (342) |
+| `shortcuts.js` | מאגר הקיצורים (453) |
 | `app.js` | לוגיקה |
 | `build.js` | בונה את דפי המדריכים, `sitemap.xml` ו-`404.html` (`node build.js`) |
 | `excel.html`, `word.html` ועוד | דפי מדריך סטטיים, נוצרים אוטומטית |

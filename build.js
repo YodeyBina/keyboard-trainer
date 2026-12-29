@@ -235,3 +235,12 @@ GUIDES.forEach((g) => {
 write('404.html', notFound());
 write('sitemap.xml', sitemap(pages));
 console.log(`נבנו ${GUIDES.length} מדריכים, sitemap.xml ו-404.html (${BASE})`);
+
+/* הגנה מטעות נתונים: צעד שמסתיים במקש עזר (למשל Ctrl+Shift כשהתכוונו ל-Ctrl+S) */
+{
+  const g = { window: {} };
+  require('vm').runInNewContext(require('fs').readFileSync(__dirname + '/shortcuts.js', 'utf8'), g);
+  const bad = g.window.SHORTCUTS.filter((s) => s.id !== 'win-language' &&
+    s.steps.some((step) => /^(Control|Shift|Alt|Meta)/.test(step[step.length - 1])));
+  if (bad.length) throw new Error('צירוף שמסתיים במקש עזר: ' + bad.map((s) => s.id).join(', '));
+}

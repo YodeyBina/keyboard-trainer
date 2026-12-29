@@ -186,6 +186,7 @@
 
   const inCategory = (s) => {
     if (state.pack === 'all') return true;
+    if (state.pack === 'basic') return window.BASIC.has(s.id);
     return state.pack === 'review' ? state.misses.has(s.id) : s.category === state.pack;
   };
   const inPack = (s) => inCategory(s) && (!state.group || s.group === state.group);
@@ -195,6 +196,11 @@
   function applyFilter() {
     const byId = new Map(SHORTCUTS.map((s) => [s.id, s]));
     state.list = state.order.map((id) => byId.get(id)).filter((s) => inPack(s) && matchesQuery(s));
+    /* "רק מה שלא תרגלתי": אם לא נשאר כלום, מציגים הכול ואומרים זאת */
+    const only = $('onlyNew').checked;
+    const fresh = only ? state.list.filter((s) => !state.done.has(s.id)) : [];
+    $('onlyNewMsg').textContent = only && !fresh.length && state.list.length ? 'תרגלתם כאן הכול, ולכן מוצגים כל הקיצורים.' : '';
+    if (fresh.length) state.list = fresh;
     const keep = state.list.some((s) => s.id === state.currentId);
     if (!keep) {
       const next = state.list.find((s) => !state.done.has(s.id)) || state.list[0];
@@ -300,7 +306,8 @@
 
   function renderSheet() {
     const groups = new Map();
-    SHORTCUTS.filter((s) => inPack(s) && matchesQuery(s)).forEach((s) => {
+    const listed = new Set(state.list);
+    SHORTCUTS.filter((s) => listed.has(s)).forEach((s) => {
       if (!groups.has(s.group)) groups.set(s.group, []);
       groups.get(s.group).push(s);
     });
@@ -922,6 +929,7 @@
   }
 
   function bind() {
+    $('onlyNew').addEventListener('change', applyFilter);
     $('exportBtn').addEventListener('click', exportProgress);
     $('importFile').addEventListener('change', importProgress);
     document.querySelector('.modes').addEventListener('click', (e) => {

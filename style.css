@@ -562,3 +562,5 @@ h1, h2, h3 { text-wrap: balance; }
 /* רשימת התרגול ארוכה: מציירים רק את מה שנראה */
 .queue li { content-visibility: auto; contain-intrinsic-size: auto 40px; }
 @media print { .sheet-jump { display: none; } }
+
+.only-new { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
